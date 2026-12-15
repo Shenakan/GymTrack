@@ -301,6 +301,7 @@
       notes: (payload.notes || '').trim(),
       externalUrl: (payload.externalUrl || '').trim(),
       storedPath: existing ? existing.storedPath : null,
+      driveFileId: payload.driveFileId || (existing ? existing.driveFileId : null),
       binaryBlob: file ? file : (existing ? existing.binaryBlob : null),
       updatedAt: new Date().toISOString()
     };
@@ -334,11 +335,24 @@
     });
   }
 
+  function setDriveFileId(id, driveFileId) {
+    var doc = getById(id);
+    if (!doc) return Promise.resolve(null);
+    doc.driveFileId = driveFileId;
+    return idbPut(doc).then(function () {
+      return idbGetAll();
+    }).then(function (all) {
+      cachedDocs = all;
+      return doc;
+    });
+  }
+
   global.GymKB = {
     init: init,
     getAll: getAll,
     getById: getById,
     saveDocument: saveDocument,
+    setDriveFileId: setDriveFileId,
     removeDocument: removeDocument,
     extractFileContent: extractFileContent
   };

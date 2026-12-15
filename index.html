@@ -118,20 +118,31 @@
 
       <!-- TAB 2: BASE DE CONOCIMIENTO -->
       <section id="tab-kb" class="tab-panel">
-        <!-- UBICACIÓN UNIVERSAL DE BASE DE DATOS -->
+        <!-- CARPETA DE BASE DE DATOS (JSON + PDFs/MATERIALES JUNTOS) -->
         <div class="card db-location-card" id="dbLocationCard">
           <div class="db-location-head">
             <div>
-              <h2>Ubicación de tu Base de Datos</h2>
-              <p class="muted small hide-on-mobile">Elige dónde guardar o abrir tu base de datos: en tu PC puedes elegir cualquier carpeta (local o de Google Drive para escritorio); en iPhone o Samsung puedes guardarla directo en Google Drive, iCloud o en tu teléfono. Todo funciona también offline.</p>
+              <h2>Carpeta de Base de Datos (JSON + PDFs)</h2>
+              <p class="muted small hide-on-mobile">Guarda juntos tu archivo JSON de entrenamientos y tus PDFs/manuales en una carpeta de tu dispositivo o en una carpeta de Google Drive. Cuando subes un material abajo, se guarda automáticamente en esa carpeta.</p>
             </div>
-            <span class="tag-pill" id="dbStatusBadge">Memoria interna · Activa</span>
+            <span class="tag-pill" id="dbStatusBadge">Dispositivo · Activa</span>
+          </div>
+
+          <div class="db-provider-grid">
+            <button type="button" class="db-provider-option active" id="selectLocalModeBtn" data-mode="local">
+              <div class="db-opt-title">📁 Carpeta en Dispositivo</div>
+              <div class="db-opt-sub">Carpeta local en PC (o Drive de escritorio)</div>
+            </button>
+            <button type="button" class="db-provider-option" id="selectDriveModeBtn" data-mode="gdrive">
+              <div class="db-opt-title">☁️ Carpeta en Google Drive</div>
+              <div class="db-opt-sub">Sincroniza JSON + PDFs en PC, iPhone y Samsung</div>
+            </button>
           </div>
 
           <div class="db-config-body">
             <div class="form-row two-col">
               <label class="field">
-                <span>Nombre de tu base de datos</span>
+                <span>Nombre de la carpeta de base de datos</span>
                 <input type="text" id="dbNameInput" value="GymTrack_DB" placeholder="Ej. GymTrack_DB" />
               </label>
               <div class="field">
@@ -140,16 +151,39 @@
               </div>
             </div>
 
-            <div class="db-actions-row">
-              <button type="button" class="btn btn-sm btn-tech" id="chooseDbFolderBtn">📁 Elegir carpeta (Local o Drive PC)</button>
-              <button type="button" class="btn btn-sm btn-ghost" id="scanDbFolderBtn">🔄 Importar archivos de carpeta</button>
-              <button type="button" class="btn btn-sm btn-primary" id="saveDbFileBtn">☁️ Guardar copia en Drive / Archivos</button>
-              <label class="btn btn-sm btn-ghost file-btn-label">
-                📂 Abrir / Cargar BD existente
-                <input type="file" id="importDbPackageInput" accept=".json,.gymtrack.json" hidden />
-              </label>
+            <!-- PANEL CARPETA EN DISPOSITIVO -->
+            <div id="dbLocalPanel" class="db-subpanel">
+              <div class="db-actions-row">
+                <button type="button" class="btn btn-sm btn-tech" id="chooseDbFolderBtn">📁 Elegir / Crear carpeta</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="syncLocalFolderBtn">🔄 Sincronizar carpeta (leer PDFs nuevos)</button>
+                <button type="button" class="btn btn-sm btn-primary" id="saveDbFileBtn">⬇ Guardar copia (.json)</button>
+                <label class="btn btn-sm btn-ghost file-btn-label">
+                  📂 Cargar copia (.json)
+                  <input type="file" id="importDbPackageInput" accept=".json,.gymtrack.json" hidden />
+                </label>
+              </div>
+              <div class="muted small" id="dbLocalStatusText">Memoria interna del dispositivo (automática offline).</div>
             </div>
-            <div class="muted small" id="dbLocationStatusText">Memoria interna del dispositivo (automática offline).</div>
+
+            <!-- PANEL CARPETA EN GOOGLE DRIVE -->
+            <div id="dbDrivePanel" class="db-subpanel" hidden>
+              <div class="db-actions-row">
+                <button type="button" class="btn btn-sm btn-primary" id="connectDriveFolderBtn">☁️ Conectar / Crear carpeta en Drive</button>
+                <button type="button" class="btn btn-sm btn-tech" id="syncDriveFolderBtn">🔄 Sincronizar carpeta Drive (JSON + PDFs)</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="shareQuickDriveBtn">📤 Guardar copia rápida</button>
+              </div>
+              <details class="mobile-collapse" id="gdriveSetupDetails">
+                <summary class="small muted">Configuración única de Google Drive (Client ID — se hace 1 sola vez)</summary>
+                <div class="gdrive-fields">
+                  <label class="field">
+                    <span>Google OAuth Client ID</span>
+                    <input type="text" id="gdriveClientIdInput" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+                  </label>
+                  <p class="muted small" style="margin:2px 0 0;">Permite que GymTrack cree tu carpeta en Google Drive y suba/lea allí tanto el archivo <code>gymtrack-database.json</code> como tus PDFs reales. Si quieres evitar escribirlo en el celular, puedes pegarlo una sola vez en <code>js/cloud-storage.js</code> antes de subirlo a GitHub.</p>
+                </div>
+              </details>
+              <div class="muted small" id="dbDriveStatusText">Conecta tu cuenta para crear la carpeta en Google Drive y sincronizar tus archivos.</div>
+            </div>
           </div>
         </div>
 
@@ -297,7 +331,10 @@
             <strong>Lleva GymTrack en tu iPhone o Samsung</strong>
             <div class="muted small">Instálala como aplicación en tu pantalla de inicio y úsala sin conexión en el gimnasio.</div>
           </div>
-          <button type="button" class="btn btn-sm btn-tech" id="openInstallFromProgressBtn">📲 Cómo instalar en celular</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-ghost" id="openWizardFromProgressBtn">✨ Asistente inicial</button>
+            <button type="button" class="btn btn-sm btn-tech" id="openInstallFromProgressBtn">📲 Cómo instalar en celular</button>
+          </div>
         </div>
 
         <div class="progress-top-grid">
@@ -445,6 +482,129 @@
     </div>
   </div>
 
+  <!-- MODAL: ASISTENTE EMERGENTE DE PRIMERA VEZ -->
+  <div id="setupWizardModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="wizModalTitle">
+    <div class="modal-card wizard-card">
+      <div class="modal-header">
+        <div>
+          <span class="tag-pill" id="wizPlatformBadge">Bienvenido a GymTrack</span>
+          <h2 id="wizModalTitle">Configuración Inicial</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="wizCloseBtn">Saltar</button>
+      </div>
+
+      <div class="wizard-steps-bar">
+        <span class="wiz-step-pill active" data-wiz-step="1">1. Modo</span>
+        <span class="wiz-step-pill" data-wiz-step="2">2. Base de Datos / Drive</span>
+        <span class="wiz-step-pill" data-wiz-step="3">3. Instalar App</span>
+      </div>
+
+      <!-- PASO 1: AUTOMÁTICO VS MANUAL -->
+      <div id="wizStep1" class="wizard-step-panel">
+        <p class="muted">Para empezar rápido con tu rutina de 4 días y tu base de conocimiento científica (ya precargada con 7 materiales), elige cómo prefieres configurar la app:</p>
+        <div class="wizard-choice-grid">
+          <button type="button" class="wizard-choice-btn primary-choice" id="wizQuickStartBtn">
+            <strong>⚡ Configuración rápida guiada</strong>
+            <span>Te guía paso a paso para elegir carpeta (Dispositivo o Google Drive), autorizar permisos e instalar la app en tu teléfono.</span>
+          </button>
+          <button type="button" class="wizard-choice-btn" id="wizManualSkipBtn">
+            <strong>🛠 Configurar manualmente después</strong>
+            <span>Entra directo a entrenar ahora usando la memoria interna del dispositivo. Podrás conectar Drive o instalar luego.</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PASO 2: ELEGIR CARPETA + AUTORIZAR GOOGLE DRIVE -->
+      <div id="wizStep2" class="wizard-step-panel" hidden>
+        <p class="muted small">Elige dónde quieres guardar tus entrenamientos (.json) y tus nuevos PDFs/manuales:</p>
+        <div class="db-provider-grid">
+          <button type="button" class="db-provider-option active" id="wizModeLocalBtn">
+            <div class="db-opt-title">📱 En este dispositivo</div>
+            <div class="db-opt-sub">Funciona inmediato y 100% offline</div>
+          </button>
+          <button type="button" class="db-provider-option" id="wizModeDriveBtn">
+            <div class="db-opt-title">☁️ Carpeta en Google Drive</div>
+            <div class="db-opt-sub">Guarda JSON + PDFs entre PC y celular</div>
+          </button>
+        </div>
+
+        <label class="field" style="margin-bottom:10px;">
+          <span>Nombre de tu carpeta de base de datos</span>
+          <input type="text" id="wizFolderNameInput" value="GymTrack_DB" placeholder="Ej. GymTrack_DB" />
+        </label>
+
+        <div id="wizDriveBox" class="wizard-drive-box" hidden>
+          <div id="wizDriveSetupGuide" class="wizard-drive-guide">
+            <p class="small"><strong>Solo la 1ª vez:</strong> para que Google autorice esta app en tu Drive, crea un <em>Client ID OAuth (Aplicación web)</em> en <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">Google Cloud Console</a> con estos valores exactos de tu app:</p>
+            <div class="wizard-copy-row">
+              <label class="field" style="flex:1;">
+                <span>Origen de JavaScript autorizado</span>
+                <input type="text" id="wizOriginCopyInput" readonly />
+              </label>
+              <button type="button" class="btn btn-sm btn-ghost" id="wizCopyOriginBtn">📋 Copiar</button>
+            </div>
+            <div class="wizard-copy-row">
+              <label class="field" style="flex:1;">
+                <span>URI de redirección autorizado</span>
+                <input type="text" id="wizRedirectCopyInput" readonly />
+              </label>
+              <button type="button" class="btn btn-sm btn-ghost" id="wizCopyRedirectBtn">📋 Copiar</button>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>Google OAuth Client ID</span>
+            <input type="text" id="wizClientIdInput" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+          </label>
+          <div class="wizard-drive-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="wizAuthorizeDriveBtn">☁️ Autorizar Google Drive y crear carpeta</button>
+          </div>
+          <div class="muted small" id="wizDriveStatusText"></div>
+        </div>
+
+        <div class="wizard-footer-nav">
+          <button type="button" class="btn btn-ghost btn-sm" id="wizBackTo1Btn">← Atrás</button>
+          <button type="button" class="btn btn-primary btn-sm" id="wizNextTo3Btn">Continuar a Instalación →</button>
+        </div>
+      </div>
+
+      <!-- PASO 3: INSTALACIÓN EN CELULAR (ANDROID AUTOMÁTICO / IPHONE GUIADO) -->
+      <div id="wizStep3" class="wizard-step-panel" hidden>
+        <div id="wizInstallAlreadyBox" class="wizard-status-box success" hidden>
+          <strong>✅ ¡La app ya está instalada en tu pantalla de inicio!</strong>
+          <p class="small muted">Tus entrenamientos se guardan automáticamente incluso sin señal en el gimnasio.</p>
+        </div>
+
+        <div id="wizInstallAndroidBox" class="wizard-status-box" hidden>
+          <strong>🤖 Instalación automática en Android / Samsung</strong>
+          <p class="small muted">Tu navegador permite instalar GymTrack directamente con un toque:</p>
+          <button type="button" class="btn btn-primary" id="wizNativeInstallBtn">📲 Instalar GymTrack ahora (1 toque)</button>
+        </div>
+
+        <div id="wizInstallIosBox" class="wizard-status-box ios-share-hint" hidden>
+          <strong>🍎 Añadir a tu iPhone desde Safari</strong>
+          <p class="small">Por seguridad de Apple, iOS requiere confirmar 2 toques finales:</p>
+          <ol class="install-steps">
+            <li>Toca el botón <strong>Compartir (<code>□↑</code>)</strong> en la barra inferior de Safari.</li>
+            <li>Elige <strong>"Añadir a pantalla de inicio"</strong> → <strong>Añadir</strong>.</li>
+          </ol>
+          <div class="ios-arrow-down" aria-hidden="true">↓ Toca Compartir (□↑) abajo ↓</div>
+        </div>
+
+        <div id="wizInstallGenericBox" class="wizard-status-box" hidden>
+          <strong>📱 Cómo instalarla en tu celular</strong>
+          <p class="small muted">Abre tu enlace de GitHub Pages desde <strong>Safari (iPhone)</strong> o <strong>Chrome / Samsung Internet (Android)</strong> para instalarla en pantalla completa.</p>
+          <button type="button" class="btn btn-sm btn-ghost" id="wizShowIosPreviewBtn">Ver guía visual de iPhone Safari</button>
+        </div>
+
+        <div class="wizard-footer-nav">
+          <button type="button" class="btn btn-ghost btn-sm" id="wizBackTo2Btn">← Atrás</button>
+          <button type="button" class="btn btn-primary" id="wizFinishBtn">✅ Finalizar e ir a mi rutina</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: VISTA PREVIA DE DOCUMENTO KB -->
   <div id="kbPreviewModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="kbPreviewTitle">
     <div class="modal-card kb-preview-modal">
@@ -468,6 +628,7 @@
   <script src="js/coach.js"></script>
   <script src="js/cloud-storage.js"></script>
   <script src="js/pwa.js"></script>
+  <script src="js/onboarding.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

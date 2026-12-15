@@ -1,4 +1,4 @@
-var CACHE_NAME = 'gymtrack-pwa-v41';
+var CACHE_NAME = 'gymtrack-pwa-v51';
 var ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ var ASSETS = [
   './js/coach.js',
   './js/cloud-storage.js',
   './js/pwa.js',
+  './js/onboarding.js',
   './js/app.js',
   './icons/icon-192.png',
   './icons/icon-512.png',

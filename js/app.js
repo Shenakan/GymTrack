@@ -484,38 +484,60 @@
     updateLiveSummary();
   }
 
-  // DATABASE LOCATION UI (Universal: Folder Picker on PC + Native Drive/Files on Mobile)
+  // DATABASE FOLDER UI (Real folder with JSON + PDFs in Device or Google Drive)
   function renderDbLocationCard() {
     if (!global.GymStorageProvider) return;
     var cfg = global.GymStorageProvider.getConfig();
+    var isDrive = cfg.mode === 'gdrive';
+
+    document.getElementById('selectLocalModeBtn').classList.toggle('active', !isDrive);
+    document.getElementById('selectDriveModeBtn').classList.toggle('active', isDrive);
+    document.getElementById('dbLocalPanel').hidden = isDrive;
+    document.getElementById('dbDrivePanel').hidden = !isDrive;
 
     var nameInput = document.getElementById('dbNameInput');
-    if (nameInput && nameInput.value !== cfg.dbName) {
-      nameInput.value = cfg.dbName;
+    if (nameInput && nameInput.value !== cfg.folderName) {
+      nameInput.value = cfg.folderName;
+    }
+
+    var cidInput = document.getElementById('gdriveClientIdInput');
+    if (cidInput && !cidInput.value && cfg.gdrive.clientId) {
+      cidInput.value = cfg.gdrive.clientId;
     }
 
     var folderSupported = global.GymStorageProvider.isFolderPickerSupported();
     var chooseBtn = document.getElementById('chooseDbFolderBtn');
-    if (chooseBtn) {
-      chooseBtn.hidden = !folderSupported;
-    }
-    var scanBtn = document.getElementById('scanDbFolderBtn');
-    if (scanBtn) {
-      scanBtn.hidden = !folderSupported;
-    }
+    var syncLocalBtn = document.getElementById('syncLocalFolderBtn');
+    if (chooseBtn) chooseBtn.hidden = !folderSupported;
+    if (syncLocalBtn) syncLocalBtn.hidden = !folderSupported;
 
     var badge = document.getElementById('dbStatusBadge');
-    if (global.GymStorageProvider.hasLinkedFolder()) {
-      badge.textContent = 'Carpeta vinculada · Activa';
-    } else if (cfg.lastBackupAt) {
-      badge.textContent = 'Respaldo listo · Offline activo';
+    if (isDrive) {
+      if (global.GymStorageProvider.hasDriveToken()) {
+        badge.textContent = 'Google Drive · Conectada';
+      } else if (cfg.gdrive.connected) {
+        badge.textContent = 'Google Drive · Reconectar sesión';
+      } else {
+        badge.textContent = 'Google Drive · Sin conectar';
+      }
     } else {
-      badge.textContent = 'Memoria interna · Activa';
+      badge.textContent = global.GymStorageProvider.hasLinkedLocalFolder() ? 'Carpeta local · Activa' : 'Dispositivo · Offline';
     }
 
-    var statusEl = document.getElementById('dbLocationStatusText');
-    if (statusEl) {
-      statusEl.textContent = cfg.locationLabel + (cfg.lastBackupAt ? ' · Última copia: ' + formatDateShort(cfg.lastBackupAt) : '');
+    var localStatusEl = document.getElementById('dbLocalStatusText');
+    if (localStatusEl) {
+      localStatusEl.textContent = cfg.local.folderLabel + (cfg.local.lastSyncAt ? ' · Sincronizado: ' + formatDateShort(cfg.local.lastSyncAt) : '');
+    }
+
+    var driveStatusEl = document.getElementById('dbDriveStatusText');
+    if (driveStatusEl) {
+      if (global.GymStorageProvider.hasDriveToken()) {
+        driveStatusEl.textContent = 'Carpeta "' + cfg.folderName + '" conectada en Google Drive (JSON + PDFs).' + (cfg.gdrive.lastSyncAt ? ' Última sync: ' + formatDateShort(cfg.gdrive.lastSyncAt) : '');
+      } else if (cfg.gdrive.connected) {
+        driveStatusEl.textContent = 'Carpeta "' + cfg.folderName + '" configurada. Pulsa "Conectar / Crear carpeta en Drive" para autorizar esta sesión.';
+      } else {
+        driveStatusEl.textContent = 'Conecta tu cuenta para crear "' + cfg.folderName + '" en Google Drive y guardar allí el JSON y tus PDFs.';
+      }
     }
 
     var docsCount = global.GymKB.getAll().length;
@@ -621,7 +643,7 @@
           updateNavCounts();
           renderDbLocationCard();
           renderKbList();
-          if (global.GymStorageProvider) global.GymStorageProvider.autoMirrorToLinkedFolder();
+          if (global.GymStorageProvider) global.GymStorageProvider.autoMirrorJsonIfActive();
           showToast('Material eliminado de la base de datos.');
         });
       });
@@ -1008,6 +1030,12 @@
     // Install Modal events
     document.getElementById('openInstallModalBtn').addEventListener('click', openInstallModal);
     document.getElementById('openInstallFromProgressBtn').addEventListener('click', openInstallModal);
+    var openWizBtn = document.getElementById('openWizardFromProgressBtn');
+    if (openWizBtn) {
+      openWizBtn.addEventListener('click', function () {
+        if (global.GymOnboarding) global.GymOnboarding.open(1);
+      });
+    }
     document.getElementById('closeInstallModalBtn').addEventListener('click', function () {
       document.getElementById('installModal').hidden = true;
     });
@@ -1030,22 +1058,38 @@
       });
     });
 
-    // Universal Database Location events
+    // Database Folder events (Local Folder or Google Drive Folder with JSON + PDFs)
+    document.getElementById('selectLocalModeBtn').addEventListener('click', function () {
+      global.GymStorageProvider.setMode('local');
+      renderDbLocationCard();
+      showToast('Modo cambiado a Carpeta en Dispositivo.');
+    });
+    document.getElementById('selectDriveModeBtn').addEventListener('click', function () {
+      global.GymStorageProvider.setMode('gdrive');
+      renderDbLocationCard();
+      showToast('Modo cambiado a Carpeta en Google Drive.');
+    });
     document.getElementById('dbNameInput').addEventListener('input', function () {
-      global.GymStorageProvider.setDbName(this.value);
+      global.GymStorageProvider.setFolderName(this.value);
+    });
+    document.getElementById('gdriveClientIdInput').addEventListener('input', function () {
+      global.GymStorageProvider.setDriveClientId(this.value);
     });
     document.getElementById('chooseDbFolderBtn').addEventListener('click', function () {
-      global.GymStorageProvider.chooseFolderAndSave()
+      global.GymStorageProvider.chooseLocalFolder()
         .then(function (res) {
+          updateNavCounts();
           renderDbLocationCard();
-          showToast('Carpeta "' + res.folderName + '" vinculada. Guardado: ' + res.fileName);
+          renderKbList();
+          if (res.importedCount + res.updatedCount > 0) runCoachAnalysis();
+          showToast('Carpeta "' + res.folderName + '" vinculada (JSON + PDFs).');
         })
         .catch(function (err) {
           showToast(err.message || 'No se seleccionó ninguna carpeta.');
         });
     });
-    document.getElementById('scanDbFolderBtn').addEventListener('click', function () {
-      global.GymStorageProvider.importNewFilesFromLinkedFolder()
+    document.getElementById('syncLocalFolderBtn').addEventListener('click', function () {
+      global.GymStorageProvider.syncLocalFolder()
         .then(function (res) {
           updateNavCounts();
           renderDbLocationCard();
@@ -1054,29 +1098,60 @@
             runCoachAnalysis();
             showToast('Carpeta "' + res.folderName + '": ' + res.importedCount + ' nuevos, ' + res.updatedCount + ' actualizados.');
           } else {
-            showToast('Carpeta "' + res.folderName + '" al día (' + res.skippedCount + ' ya existentes).');
+            showToast('Carpeta "' + res.folderName + '" sincronizada.');
           }
         })
         .catch(function (err) {
-          showToast(err.message || 'No se pudieron leer archivos de la carpeta.');
+          showToast(err.message || 'No se pudo sincronizar la carpeta local.');
         });
     });
-    document.getElementById('saveDbFileBtn').addEventListener('click', function () {
+    document.getElementById('connectDriveFolderBtn').addEventListener('click', function () {
+      var cid = document.getElementById('gdriveClientIdInput').value;
+      global.GymStorageProvider.connectGoogleDrive(cid)
+        .then(function (res) {
+          if (res && res.redirecting) return;
+          updateNavCounts();
+          renderDbLocationCard();
+          renderKbList();
+          if (res && res.importedCount > 0) runCoachAnalysis();
+          showToast('Carpeta "' + res.folderName + '" conectada y sincronizada en Google Drive.');
+        })
+        .catch(function (err) {
+          showToast(err.message || 'No se pudo conectar con Google Drive.');
+          var det = document.getElementById('gdriveSetupDetails');
+          if (det) det.open = true;
+        });
+    });
+    document.getElementById('syncDriveFolderBtn').addEventListener('click', function () {
+      global.GymStorageProvider.syncActiveFolder()
+        .then(function (res) {
+          if (res && res.redirecting) return;
+          updateNavCounts();
+          renderDbLocationCard();
+          renderKbList();
+          if (res && res.importedCount > 0) runCoachAnalysis();
+          showToast('Carpeta Drive "' + res.folderName + '" sincronizada (' + res.importedCount + ' descargados, ' + res.uploadedCount + ' subidos).');
+        })
+        .catch(function (err) {
+          showToast(err.message || 'Conecta tu carpeta de Google Drive primero.');
+        });
+    });
+    function handleQuickSaveClick() {
       global.GymStorageProvider.saveOrShareDatabaseFile()
         .then(function (res) {
           renderDbLocationCard();
           if (res.mode === 'share') {
-            showToast('Elige Google Drive, iCloud o Archivos para guardar ' + res.fileName);
-          } else if (res.mode === 'folder') {
-            showToast('Actualizado en carpeta "' + res.folderName + '": ' + res.fileName);
+            showToast('Elige Google Drive o Archivos para guardar ' + res.fileName);
           } else {
             showToast('Copia guardada: ' + res.fileName + ' (' + res.sizeKb + ' KB)');
           }
         })
         .catch(function () {
-          showToast('Guardado en Archivos cancelado.');
+          showToast('Guardado cancelado.');
         });
-    });
+    }
+    document.getElementById('saveDbFileBtn').addEventListener('click', handleQuickSaveClick);
+    document.getElementById('shareQuickDriveBtn').addEventListener('click', handleQuickSaveClick);
     document.getElementById('importDbPackageInput').addEventListener('change', function () {
       var f = this.files && this.files[0];
       if (!f) return;
@@ -1124,7 +1199,7 @@
       document.getElementById('sessionTimerDisplay').textContent = '00:00';
       updateNavCounts();
       renderWorkoutPanel();
-      if (global.GymStorageProvider) global.GymStorageProvider.autoMirrorToLinkedFolder();
+      if (global.GymStorageProvider) global.GymStorageProvider.autoMirrorJsonIfActive();
       var sWord = res.session.completedSets === 1 ? 'serie' : 'series';
       showToast('Sesión guardada en historial (' + res.session.completedSets + ' ' + sWord + ' · ' + global.GymStore.formatDecimal(res.session.totalVolume) + ' kg)');
     });
@@ -1206,13 +1281,26 @@
         extractedText: document.getElementById('kbTextInput').value,
         notes: document.getElementById('kbNotesInput').value
       };
-      global.GymKB.saveDocument(payload, pendingUploadFile).then(function (saved) {
+      var fileToSync = pendingUploadFile;
+      global.GymKB.saveDocument(payload, fileToSync).then(function (saved) {
         resetKbForm();
         updateNavCounts();
         renderDbLocationCard();
         renderKbList();
-        if (global.GymStorageProvider) global.GymStorageProvider.autoMirrorToLinkedFolder();
-        showToast('Material guardado en Base de Conocimiento: ' + saved.title);
+        if (global.GymStorageProvider) {
+          global.GymStorageProvider.saveDocumentToActiveFolder(saved, fileToSync || saved.binaryBlob).then(function (syncRes) {
+            renderDbLocationCard();
+            if (syncRes && syncRes.savedIn === 'gdrive') {
+              showToast('Guardado en app y subido a carpeta Drive "' + syncRes.folderName + '": ' + saved.fileName);
+            } else if (syncRes && syncRes.savedIn === 'local-folder') {
+              showToast('Guardado en app y en carpeta "' + syncRes.folderName + '": ' + saved.fileName);
+            } else {
+              showToast('Material guardado en Base de Conocimiento: ' + saved.title);
+            }
+          });
+        } else {
+          showToast('Material guardado en Base de Conocimiento: ' + saved.title);
+        }
       });
     });
 
@@ -1309,15 +1397,32 @@
     global.GymStore.init().then(function () {
       return global.GymKB.init();
     }).then(function () {
-      var st = global.GymStore.getState();
-      var activeDraft = st.drafts[st.activeDayId];
-      sessionSeconds = (activeDraft && typeof activeDraft.elapsedSec === 'number') ? activeDraft.elapsedSec : 0;
-      document.getElementById('sessionTimerDisplay').textContent = formatMmSs(sessionSeconds);
-      updateSaveIndicator(st.lastSavedAt);
-      updateNavCounts();
-      renderDbLocationCard();
-      renderWorkoutPanel();
-      setActiveTab(st.activeTab || 'workout');
+      var oauthCheck = global.GymStorageProvider
+        ? global.GymStorageProvider.handleOAuthRedirectOnLoad()
+        : Promise.resolve(null);
+      return oauthCheck.then(function (syncRes) {
+        var st = global.GymStore.getState();
+        var activeDraft = st.drafts[st.activeDayId];
+        sessionSeconds = (activeDraft && typeof activeDraft.elapsedSec === 'number') ? activeDraft.elapsedSec : 0;
+        document.getElementById('sessionTimerDisplay').textContent = formatMmSs(sessionSeconds);
+        updateSaveIndicator(st.lastSavedAt);
+        updateNavCounts();
+        renderDbLocationCard();
+        renderWorkoutPanel();
+        setActiveTab(st.activeTab || 'workout');
+        var returnedFromDrive = !!(syncRes && syncRes.mode === 'gdrive');
+        if (returnedFromDrive) {
+          if (syncRes.importedCount > 0) runCoachAnalysis();
+          showToast('Carpeta Google Drive "' + syncRes.folderName + '" conectada y sincronizada.');
+        }
+        if (global.GymOnboarding) {
+          global.GymOnboarding.init({
+            returnedFromDriveOAuth: returnedFromDrive,
+            onStatusChange: renderDbLocationCard,
+            onToast: showToast
+          });
+        }
+      });
     });
   }
 
