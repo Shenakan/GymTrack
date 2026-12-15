@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GymTrack" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <title>GymTrack — Entrenamiento Inteligente 4 Días</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">GT</div>
+        <div>
+          <h1>GymTrack <span class="badge-level">4 días · ~60 min</span></h1>
+          <p class="brand-sub">Rutina Torso/Pierna · Auto-guardado · Coach IA científica</p>
+        </div>
+      </div>
+
+      <div class="topbar-status">
+        <div class="save-indicator" id="saveIndicator" title="Cada cambio se guarda al instante">
+          <span class="save-dot"></span>
+          <span id="saveStatusText">Guardado</span>
+        </div>
+        <div class="session-timers">
+          <div class="timer-pill" title="Duración de la sesión">
+            <span class="timer-label">Sesión</span>
+            <span class="timer-value" id="sessionTimerDisplay">00:00</span>
+            <button type="button" class="btn-icon-xs" id="toggleSessionTimerBtn" title="Iniciar o pausar cronómetro">▶</button>
+            <button type="button" class="btn-icon-xs" id="resetSessionTimerBtn" title="Reiniciar cronómetro">↺</button>
+          </div>
+          <div class="timer-pill rest-pill" title="Temporizador de descanso entre series">
+            <span class="timer-label">Descanso</span>
+            <span class="timer-value" id="restTimerDisplay">00:00</span>
+            <div class="rest-presets">
+              <button type="button" class="btn-chip-xs" data-rest="60">60s</button>
+              <button type="button" class="btn-chip-xs" data-rest="90">90s</button>
+              <button type="button" class="btn-chip-xs" data-rest="120">120s</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-tech install-trigger-btn" id="openInstallModalBtn" title="Instalar como app en Android o iPhone">
+          📲 Instalar App
+        </button>
+      </div>
+    </header>
+
+    <nav class="main-nav" role="tablist" aria-label="Secciones principales">
+      <button type="button" class="nav-tab active" data-tab="workout" role="tab" aria-selected="true">
+        <span class="nav-label-full">Entrenamiento</span>
+        <span class="nav-label-short">Rutina</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="kb" role="tab" aria-selected="false">
+        <span class="nav-label-full">Base de Conocimiento</span>
+        <span class="nav-label-short">Base BD</span>
+        <span class="nav-count" id="kbCountBadge">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="coach" role="tab" aria-selected="false">
+        <span class="nav-label-full">Coach IA</span>
+        <span class="nav-label-short">Coach IA</span>
+        <span class="nav-count accent" id="coachCountBadge">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="progress" role="tab" aria-selected="false">
+        <span class="nav-label-full">Historial y Progreso</span>
+        <span class="nav-label-short">Progreso</span>
+        <span class="nav-count" id="historyCountBadge">0</span>
+      </button>
+    </nav>
+
+    <main class="main-content">
+      <!-- TAB 1: ENTRENAMIENTO -->
+      <section id="tab-workout" class="tab-panel active">
+        <div class="day-selector" id="daySelector"></div>
+
+        <div class="day-overview card" id="dayOverviewCard"></div>
+
+        <details class="section-block warmup-collapse" id="warmupDetails" open>
+          <summary class="section-header warmup-summary">
+            <div>
+              <h2>Calentamiento RAMP <span class="warmup-progress-pill" id="warmupProgressPill">0/3</span></h2>
+              <p class="section-sub hide-on-mobile">Elevación de temperatura, activación neural y movilidad dinámica antes de cargar peso</p>
+            </div>
+            <span class="pill-time" id="warmupDurationBadge">~8 min</span>
+          </summary>
+          <div id="warmupList" class="warmup-grid"></div>
+        </details>
+
+        <div class="section-block">
+          <div class="section-header">
+            <div>
+              <h2>Ejercicios</h2>
+              <p class="section-sub hide-on-mobile">Puedes escribir decimales con punto o coma (ej. 12.5 o 12,5). Todo queda guardado al instante aunque cierres sin finalizar.</p>
+            </div>
+            <span class="pill-time" id="mainDurationBadge">~50 min</span>
+          </div>
+          <div id="exerciseList" class="exercise-list"></div>
+        </div>
+
+        <div class="workout-footer card">
+          <div class="workout-footer-info">
+            <div class="live-summary" id="liveWorkoutSummary">0 series · 0 kg</div>
+            <div class="footer-note hide-on-mobile">Tus datos ya están guardados en borrador. Usa "Finalizar y Guardar Entrenamiento" solo cuando termines la sesión para registrarla en el historial.</div>
+          </div>
+          <div class="workout-footer-actions">
+            <button type="button" class="btn btn-ghost" id="clearDraftBtn">Limpiar borrador</button>
+            <button type="button" class="btn btn-primary" id="finishWorkoutBtn">Finalizar y Guardar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: BASE DE CONOCIMIENTO -->
+      <section id="tab-kb" class="tab-panel">
+        <!-- UBICACIÓN UNIVERSAL DE BASE DE DATOS -->
+        <div class="card db-location-card" id="dbLocationCard">
+          <div class="db-location-head">
+            <div>
+              <h2>Ubicación de tu Base de Datos</h2>
+              <p class="muted small hide-on-mobile">Elige dónde guardar o abrir tu base de datos: en tu PC puedes elegir cualquier carpeta (local o de Google Drive para escritorio); en iPhone o Samsung puedes guardarla directo en Google Drive, iCloud o en tu teléfono. Todo funciona también offline.</p>
+            </div>
+            <span class="tag-pill" id="dbStatusBadge">Memoria interna · Activa</span>
+          </div>
+
+          <div class="db-config-body">
+            <div class="form-row two-col">
+              <label class="field">
+                <span>Nombre de tu base de datos</span>
+                <input type="text" id="dbNameInput" value="GymTrack_DB" placeholder="Ej. GymTrack_DB" />
+              </label>
+              <div class="field">
+                <span>Estado actual</span>
+                <div class="db-usage-box" id="dbUsageSummary">Calculando almacenamiento...</div>
+              </div>
+            </div>
+
+            <div class="db-actions-row">
+              <button type="button" class="btn btn-sm btn-tech" id="chooseDbFolderBtn">📁 Elegir carpeta (Local o Drive PC)</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="scanDbFolderBtn">🔄 Importar archivos de carpeta</button>
+              <button type="button" class="btn btn-sm btn-primary" id="saveDbFileBtn">☁️ Guardar copia en Drive / Archivos</button>
+              <label class="btn btn-sm btn-ghost file-btn-label">
+                📂 Abrir / Cargar BD existente
+                <input type="file" id="importDbPackageInput" accept=".json,.gymtrack.json" hidden />
+              </label>
+            </div>
+            <div class="muted small" id="dbLocationStatusText">Memoria interna del dispositivo (automática offline).</div>
+          </div>
+        </div>
+
+        <div class="kb-layout">
+          <div class="card kb-upload-card">
+            <h2>Agregar o Actualizar Material</h2>
+            <p class="muted hide-on-mobile">Sube libros, manuales, papers PDF, notas técnicas (.txt, .md, .json) o videos de biomecánica (.mp4, .webm). La Coach IA analizará estos archivos para recomendar cargas, sustituciones y modificar animaciones.</p>
+
+            <form id="kbForm" class="kb-form">
+              <input type="hidden" id="kbEditId" value="" />
+              <div class="dropzone" id="kbDropzone">
+                <input type="file" id="kbFileInput" accept=".pdf,.txt,.md,.json,.csv,.mp4,.webm,.mov,.png,.jpg,.jpeg" />
+                <div class="dropzone-content">
+                  <strong>Seleccionar o arrastrar archivo</strong>
+                  <span>PDF, TXT, MD, JSON, MP4, WEBM o imagen</span>
+                  <span id="kbSelectedFileLabel" class="selected-file-label">Ningún archivo seleccionado</span>
+                </div>
+              </div>
+
+              <div class="form-row two-col">
+                <label class="field">
+                  <span>Título del material</span>
+                  <input type="text" id="kbTitleInput" placeholder="Ej. Schoenfeld 2017 - Volumen" required />
+                </label>
+                <label class="field">
+                  <span>Categoría</span>
+                  <select id="kbCategorySelect">
+                    <option value="hipertrofia">Hipertrofia y Programación</option>
+                    <option value="biomecanica">Biomecánica y Técnica</option>
+                    <option value="calentamiento">Calentamiento y Movilidad</option>
+                    <option value="autoregulacion">Autoregulación (RPE/RIR)</option>
+                    <option value="video">Video Demostrativo</option>
+                    <option value="manual">Libro / Manual</option>
+                  </select>
+                </label>
+              </div>
+
+              <details class="mobile-collapse" id="kbExtraFieldsDetails" open>
+                <summary class="small muted">Detalles adicionales (Autor, año, texto extraído y notas)</summary>
+                <div class="kb-extra-fields">
+                  <div class="form-row two-col">
+                    <label class="field">
+                      <span>Autor / Fuente</span>
+                      <input type="text" id="kbAuthorInput" placeholder="Ej. Maeo et al. / Schoenfeld" />
+                    </label>
+                    <label class="field">
+                      <span>Año / Referencia</span>
+                      <input type="text" id="kbYearInput" placeholder="Ej. 2023" />
+                    </label>
+                  </div>
+
+                  <label class="field">
+                    <span>URL externa (opcional, para videos o recursos web)</span>
+                    <input type="url" id="kbExternalUrlInput" placeholder="https://..." />
+                  </label>
+
+                  <label class="field">
+                    <span>Contenido textual / Extracto científico</span>
+                    <textarea id="kbTextInput" rows="4" placeholder="Contenido del paper, libro o apuntes técnicos..."></textarea>
+                  </label>
+
+                  <label class="field">
+                    <span>Notas del usuario (opcional)</span>
+                    <input type="text" id="kbNotesInput" placeholder="Ej. Revisar para ajustar el día de pierna" />
+                  </label>
+                </div>
+              </details>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn-ghost" id="kbCancelEditBtn" style="display:none;">Cancelar edición</button>
+                <button type="submit" class="btn btn-primary" id="kbSubmitBtn">Guardar en Base de Datos</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card kb-library-card">
+            <div class="library-header">
+              <h2>Biblioteca Conectada</h2>
+              <div class="library-filters">
+                <input type="search" id="kbSearchInput" placeholder="Buscar por título o tema..." />
+                <select id="kbFilterCategory">
+                  <option value="all">Todas</option>
+                  <option value="hipertrofia">Hipertrofia</option>
+                  <option value="biomecanica">Biomecánica</option>
+                  <option value="calentamiento">Calentamiento</option>
+                  <option value="autoregulacion">Autoregulación</option>
+                  <option value="video">Videos</option>
+                  <option value="manual">Manuales</option>
+                </select>
+              </div>
+            </div>
+            <div id="kbList" class="kb-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: COACH IA -->
+      <section id="tab-coach" class="tab-panel">
+        <div class="coach-top card">
+          <div>
+            <h2>Coach IA Basada en Evidencia</h2>
+            <p class="muted hide-on-mobile">Cruza tu historial real (pesos con decimales, repeticiones, RPE) con todos los archivos de tu Base de Conocimiento para ajustar cargas, cambiar ejercicios y modificar las animaciones y sugerencias técnicas.</p>
+          </div>
+          <div class="coach-top-actions">
+            <button type="button" class="btn btn-primary" id="runCoachAnalysisBtn">Analizar BD y Progreso</button>
+            <button type="button" class="btn btn-accent" id="applyAllCoachBtn" disabled>Aplicar todo</button>
+          </div>
+        </div>
+
+        <div class="coach-grid">
+          <div class="card">
+            <div class="section-header-sm">
+              <h3>Propuestas de Adecuación</h3>
+              <span class="muted small" id="coachSummaryLabel">Ejecuta el análisis para evaluar los materiales.</span>
+            </div>
+            <div id="coachProposalsList" class="proposals-list"></div>
+          </div>
+
+          <div class="coach-side-col">
+            <div class="card">
+              <h3>Consultar a la Coach IA</h3>
+              <p class="muted small hide-on-mobile">Pregunta sobre progresión, dolores articulares, cambios de ejercicios o interpretación de un archivo de tu base.</p>
+              <div id="coachChatHistory" class="chat-history"></div>
+              <form id="coachChatForm" class="chat-form">
+                <input type="text" id="coachChatInput" placeholder="Pregunta sobre cargas, técnica o estudios..." required />
+                <button type="submit" class="btn btn-primary">Enviar</button>
+              </form>
+            </div>
+
+            <details class="card mobile-collapse" id="coachRollbackDetails" open>
+              <summary class="section-header-sm">
+                <h3>Historial de Versiones (Rollback)</h3>
+              </summary>
+              <p class="muted small">Cada cambio aplicado guarda un punto de restauración para volver atrás si lo deseas.</p>
+              <div id="snapshotList" class="snapshot-list"></div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: HISTORIAL Y PROGRESO -->
+      <section id="tab-progress" class="tab-panel">
+        <div class="card mobile-install-banner">
+          <div>
+            <strong>Lleva GymTrack en tu iPhone o Samsung</strong>
+            <div class="muted small">Instálala como aplicación en tu pantalla de inicio y úsala sin conexión en el gimnasio.</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-tech" id="openInstallFromProgressBtn">📲 Cómo instalar en celular</button>
+        </div>
+
+        <div class="progress-top-grid">
+          <div class="card">
+            <h3>Volumen Semanal por Grupo Muscular</h3>
+            <p class="muted small">Completado últimos 7 días / Planificado semanal (referencia Schoenfeld: 10–20 series).</p>
+            <div id="muscleVolumeChart" class="muscle-bars"></div>
+          </div>
+          <div class="card">
+            <div class="section-header-sm">
+              <h3>Progresión de Carga</h3>
+              <select id="progressExerciseSelect"></select>
+            </div>
+            <div id="exerciseProgressChart" class="chart-box"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header-sm">
+            <h3>Sesiones Guardadas</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-ghost btn-sm" id="exportDataBtn">Exportar JSON</button>
+              <button type="button" class="btn btn-danger btn-sm" id="resetTrainingDataBtn">Reiniciar historial y borradores</button>
+            </div>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR PARA MÓVILES (iPhone / Samsung) -->
+    <nav class="mobile-bottom-nav" aria-label="Navegación rápida móvil">
+      <button type="button" class="bottom-nav-btn active" data-tab="workout">
+        <span class="bnav-icon" aria-hidden="true">🏋️</span>
+        <span>Rutina</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="kb">
+        <span class="bnav-icon" aria-hidden="true">📚</span>
+        <span>Base BD</span>
+        <span class="bnav-badge" id="kbCountMobileBadge">0</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="coach">
+        <span class="bnav-icon" aria-hidden="true">🤖</span>
+        <span>Coach IA</span>
+        <span class="bnav-badge accent" id="coachCountMobileBadge">0</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="progress">
+        <span class="bnav-icon" aria-hidden="true">📈</span>
+        <span>Progreso</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: ANIMACIÓN MINIMALISTA EN BUCLE -->
+  <div id="animationModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="animModalTitle">
+    <div class="modal-card anim-modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-badges">
+            <span class="tag-pill" id="animModalCategory">Técnica</span>
+            <span class="tag-pill ai-badge" id="animModalAiBadge" hidden>Actualizado por Coach IA</span>
+          </div>
+          <h2 id="animModalTitle">Ejercicio</h2>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="animCompareBtn" hidden>Ver versión original</button>
+          <button type="button" class="btn btn-primary btn-sm" id="closeAnimModalBtn">Volver al panel</button>
+        </div>
+      </div>
+
+      <div class="anim-modal-body">
+        <div class="anim-stage-wrap">
+          <svg id="exerciseAnimSvg" viewBox="0 0 320 240" class="anim-svg" aria-label="Animación minimalista del ejercicio"></svg>
+          <div class="anim-hud">
+            <span class="phase-pill" id="animPhaseLabel">Excéntrica</span>
+            <span class="tempo-pill" id="animTempoLabel">Tempo: 2-0-1</span>
+            <span class="loop-pill">Bucle continuo</span>
+          </div>
+        </div>
+
+        <div class="anim-guidance">
+          <div class="guidance-box">
+            <h4>Cómo realizarlo</h4>
+            <ul id="animHowToList"></ul>
+          </div>
+          <div class="guidance-box caution-box">
+            <h4>Dónde tener cuidado</h4>
+            <ul id="animCautionList"></ul>
+          </div>
+          <div class="guidance-box ai-source-box" id="animAiSourceBox" hidden>
+            <h4>Adecuación de Coach IA</h4>
+            <p id="animAiReasonText"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INSTALACIÓN EN CELULAR (ANDROID / SAMSUNG & APPLE iOS) -->
+  <div id="installModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-card install-modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="tag-pill" id="installPlatformBadge">Plataforma detectada</span>
+          <h2 id="installModalTitle">Instalar GymTrack en tu Celular</h2>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="closeInstallModalBtn">Cerrar</button>
+      </div>
+
+      <div class="install-diag-grid" id="installDiagGrid"></div>
+
+      <div class="install-direct-wrap" id="installDirectWrap" hidden>
+        <button type="button" class="btn btn-primary" id="triggerNativeInstallBtn">📲 Instalar GymTrack ahora (1 toque)</button>
+      </div>
+
+      <div class="install-tabs">
+        <button type="button" class="install-os-tab active" data-os="android">🤖 Samsung / Android (2023–2026)</button>
+        <button type="button" class="install-os-tab" data-os="ios">🍎 Apple iPhone / iOS (2023–2026)</button>
+      </div>
+
+      <div id="installGuideAndroid" class="install-guide-panel">
+        <ol class="install-steps">
+          <li><strong>Abre la URL HTTPS de GymTrack</strong> en <strong>Google Chrome</strong> o <strong>Samsung Internet</strong> (ver nota de publicación abajo).</li>
+          <li>Si ves el banner <em>"Instalar GymTrack"</em> o el botón azul arriba, púlsalo y confirma <strong>Instalar</strong>.</li>
+          <li><strong>En Samsung Internet:</strong> toca el ícono <strong>Menú (≡)</strong> o el ícono de descarga en la barra de direcciones → <strong>Añadir página a → Pantalla de inicio</strong>.</li>
+          <li><strong>En Chrome Android:</strong> toca los <strong>3 puntos (⋮)</strong> → <strong>Añadir a pantalla de inicio / Instalar aplicación</strong>.</li>
+          <li>Listo: se instala con ícono propio, pantalla completa sin barra del navegador y funcionamiento offline en el gimnasio.</li>
+        </ol>
+      </div>
+
+      <div id="installGuideIos" class="install-guide-panel" hidden>
+        <ol class="install-steps">
+          <li><strong>Importante en iPhone:</strong> abre la URL HTTPS de GymTrack usando <strong>Safari</strong> (iOS 16/17/18/19 requiere Safari para instalar Web Apps).</li>
+          <li>Toca el botón <strong>Compartir</strong> en la barra inferior de Safari (ícono de cuadrado con flecha hacia arriba <code>□↑</code>).</li>
+          <li>Desliza hacia abajo y selecciona <strong>"Añadir a pantalla de inicio"</strong> (<em>Add to Home Screen</em>).</li>
+          <li>Verifica el nombre <strong>GymTrack</strong> y toca <strong>Añadir</strong> arriba a la derecha.</li>
+          <li>Ábrela desde el ícono en tu iPhone: funcionará a pantalla completa con auto-guardado local y copia directa hacia Google Drive o Archivos cuando quieras.</li>
+        </ol>
+      </div>
+
+      <div class="install-hosting-note">
+        <strong>¿Cómo abrirlo en tu celular si hoy lo pruebas en tu PC?</strong>
+        <p class="small muted">Los celulares no pueden acceder a <code>localhost</code> de tu PC directamente ni instalar PWAs sin HTTPS. Sube esta carpeta (<code>index.html</code>, <code>manifest.webmanifest</code>, <code>sw.js</code>, <code>css/</code>, <code>js/</code>, <code>icons/</code>) gratis en 30 segundos a <strong>Netlify Drop</strong> (<code>app.netlify.com/drop</code>), <strong>Cloudflare Pages</strong> o <strong>GitHub Pages</strong> para tener tu enlace privado <code>https://...</code> instalable en cualquier iPhone o Samsung.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VISTA PREVIA DE DOCUMENTO KB -->
+  <div id="kbPreviewModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="kbPreviewTitle">
+    <div class="modal-card kb-preview-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="kbPreviewTitle">Documento</h2>
+          <p class="muted small" id="kbPreviewMeta"></p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="closeKbPreviewBtn">Cerrar</button>
+      </div>
+      <div id="kbPreviewBody" class="kb-preview-body"></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/kb.js"></script>
+  <script src="js/coach.js"></script>
+  <script src="js/cloud-storage.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
